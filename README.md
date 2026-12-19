@@ -9,6 +9,8 @@ A cinematic 3D entry into the portfolio of Ahmed Hassan Mostafa:
 3. The developer notices **NEW VISITOR DETECTED**, turns to the visitor, and points at the monitor: **WELCOME TO MY WORLD. / I BUILD THINGS THAT MATTER.**
 4. The camera enters the screen and lands, seamlessly, on the real portfolio at https://ahshika.github.io/.
 
+> **Status (2026-12-19): intro switched off.** The portfolio was redesigned as *ah://cosmos* (sun, galaxies, planets) and now plays its own intro, so this cinematic no longer matched it. `intro.enabled` is `false` in [`src/config/experience.config.ts`](src/config/experience.config.ts): the QR URL still works and opens the portfolio straight away, for first and returning visits alike. Everything below is kept; set `intro.enabled: true` to bring the video back.
+>
 > **Status: Phase 3.** The intro is a pre-rendered Blender/Cycles video (landscape and portrait). See [`docs/testing/PHASE3_REPORT.md`](docs/testing/PHASE3_REPORT.md). The real-time 3D prototype from Phase 2 is still available with `mode: '3d'`.
 
 ## Rebuilding the video (Blender 5.2, scripted)

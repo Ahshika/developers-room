@@ -165,7 +165,9 @@ export const experienceConfig: ExperienceConfig = {
     calm: { frameSeconds: 15.9, holdSeconds: 3.5 },
   },
   intro: {
-    enabled: true,
+    // Off since 2026-12-19: the portfolio was redesigned as ah://cosmos and now plays its own intro
+    // (birth of the sun). The QR keeps working and leads straight there. Set true to bring the video back.
+    enabled: false,
     skipEnabled: true,
     loadTimeoutMs: 15000,
     reducedMotionMode: 'calm',

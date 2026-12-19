@@ -68,6 +68,11 @@ export class ExperienceApp {
     });
     this.ui.onSkip(() => void this.skip());
 
+    // intro switched off: every visit, returning ones included, goes straight to the portfolio
+    if (!this.config.intro.enabled) {
+      this.finish();
+      return;
+    }
     if (this.readVisited()) {
       this.sm.go('RETURNING');
       this.ui.showEnding(() => this.replay());
@@ -76,7 +81,7 @@ export class ExperienceApp {
 
     const caps = this.deps.detect();
     const reduced = caps.reducedMotion;
-    if (!this.config.intro.enabled || (reduced && this.config.intro.reducedMotionMode === 'skip')) {
+    if (reduced && this.config.intro.reducedMotionMode === 'skip') {
       this.finish();
       return;
     }

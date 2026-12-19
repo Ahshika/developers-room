@@ -39,6 +39,16 @@ function memoryStorage(): Storage {
   };
 }
 
+/**
+ * The shipped config has the video intro switched off (the portfolio plays its own intro now), so the
+ * tests of the intro machinery run on a copy with it switched on: the machinery is kept for re-enabling.
+ */
+function introConfig(): ExperienceConfig {
+  const config = structuredClone(experienceConfig) as ExperienceConfig;
+  config.intro.enabled = true;
+  return config;
+}
+
 function harness(opts: { caps?: Partial<DeviceCapabilities>; config?: ExperienceConfig; deferLoad?: boolean; failLoad?: boolean; fetchOk?: boolean; storage?: Storage } = {}): Harness {
   let capturedHooks: ExperienceHooks | null = null;
   const experience = {
@@ -67,7 +77,7 @@ function harness(opts: { caps?: Partial<DeviceCapabilities>; config?: Experience
     search: '',
     fetch: vi.fn().mockResolvedValue({ ok: opts.fetchOk ?? true }) as unknown as typeof fetch,
   };
-  const app = new ExperienceApp(opts.config ?? experienceConfig, new Ui(document), deps);
+  const app = new ExperienceApp(opts.config ?? introConfig(), new Ui(document), deps);
   return {
     app, deps, navigate, experience: experience as Harness['experience'],
     hooks: () => {
@@ -155,7 +165,7 @@ describe('ExperienceApp', () => {
   });
 
   it('3D mode shows the fallback with a working portfolio link when WebGL 2 is missing', async () => {
-    const config = structuredClone(experienceConfig) as ExperienceConfig;
+    const config = introConfig();
     config.mode = '3d';
     const h = harness({ caps: { webgl2: false }, config });
     await h.app.boot();
@@ -236,15 +246,35 @@ describe('ExperienceApp', () => {
   });
 
   it('goes straight to the portfolio when the intro is disabled', async () => {
-    const config = structuredClone(experienceConfig) as ExperienceConfig;
+    const config = introConfig();
     config.intro.enabled = false;
     const h = harness({ config });
     await h.app.boot();
     expect(h.navigate).toHaveBeenCalledTimes(1);
   });
 
+  it('ships with the video intro off, so the QR leads straight to the portfolio', async () => {
+    expect(experienceConfig.intro.enabled).toBe(false);
+    const h = harness({ config: experienceConfig });
+    await h.app.boot();
+    expect(h.navigate).toHaveBeenCalledTimes(1);
+    expect(h.navigate).toHaveBeenCalledWith(experienceConfig.portfolioUrl);
+    expect(h.experience.start).not.toHaveBeenCalled();
+  });
+
+  it('goes straight to the portfolio when the intro is disabled, even for a returning visitor', async () => {
+    const config = introConfig();
+    config.intro.enabled = false;
+    const storage = memoryStorage();
+    storage.setItem(VISITED_FLAG_KEY, '1');
+    const h = harness({ config, storage });
+    await h.app.boot();
+    expect(h.navigate).toHaveBeenCalledTimes(1);
+    expect((document.getElementById('dr-ending') as HTMLElement).hidden).toBe(true);
+  });
+
   it('goes straight to the portfolio for reduced motion when configured to skip', async () => {
-    const config = structuredClone(experienceConfig) as ExperienceConfig;
+    const config = introConfig();
     config.intro.reducedMotionMode = 'skip';
     const h = harness({ config, caps: { reducedMotion: true } });
     await h.app.boot();
@@ -252,7 +282,7 @@ describe('ExperienceApp', () => {
   });
 
   it('refuses an invalid configuration and shows the fallback', async () => {
-    const config = structuredClone(experienceConfig) as ExperienceConfig;
+    const config = introConfig();
     config.portfolioUrl = 'https://evil.example/';
     const h = harness({ config });
     await h.app.boot();

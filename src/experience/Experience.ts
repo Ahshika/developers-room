@@ -18,6 +18,8 @@ export interface ExperienceHooks {
   announce(text: string): void;
   onCover(fadeSeconds: number): void;
   onHandoff(): void;
+  /** The film stopped moving and will not go on by itself (video mode only). */
+  onStalled(): void;
   onContextLost(): void;
 }
 

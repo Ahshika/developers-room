@@ -80,9 +80,15 @@ export interface VideoSource {
   type: 'video/webm' | 'video/mp4';
 }
 
+/** One moment of the intro, announced to screen readers when the video reaches it. */
+export interface VideoBeat {
+  at: number;
+  label: string;
+}
+
 /**
- * Pre-rendered cinematic (Phase 3): Blender/Cycles video of the full story. Every beat below is in
- * seconds of the video and must match tools/blender/build_story.py (T = {...}).
+ * Pre-rendered cinematic: a ship crosses space, descends on the QR city and hovers; an astronaut floats
+ * down its blue beam and walks through the door that is the portfolio. Times are seconds of the video.
  */
 export interface VideoConfig {
   /** Tried in order; the browser picks the first it can play. Portrait files are tried first on tall screens. */
@@ -90,12 +96,14 @@ export interface VideoConfig {
   poster: { landscape: string; portrait: string };
   /** Give up on the video (→ fallback) if it cannot start playing within this time. */
   startTimeoutMs: number;
-  /** The DOM grid overlay starts this long before the end, over the video's final grid frames. */
+  /** Move on to the portfolio if the picture stands still this long while it should be playing. */
+  stallTimeoutMs: number;
+  /** The overlay (the video's last frame, see ui.css) starts this long before the end. */
   coverLeadSeconds: number;
   /** Screen-reader announcements, mirrored from the video (sound-independent story). */
-  beats: { notification: number; line1: number; line2: number; opening: number };
-  /** Reduced motion: hold one still frame (message visible) instead of playing the camera moves. */
-  calm: { frameSeconds: number; holdSeconds: number };
+  beats: readonly VideoBeat[];
+  /** Reduced motion: hold one still frame instead of playing the camera moves, and describe it. */
+  calm: { frameSeconds: number; holdSeconds: number; label: string };
 }
 
 export interface ExperienceConfig {
@@ -150,24 +158,32 @@ export const experienceConfig: ExperienceConfig = {
   video: {
     sources: {
       landscape: [
-        { src: 'media/story-landscape.webm', type: 'video/webm' },
-        { src: 'media/story-landscape.mp4', type: 'video/mp4' },
+        { src: 'media/intro-landscape.webm', type: 'video/webm' },
+        { src: 'media/intro-landscape.mp4', type: 'video/mp4' },
       ],
       portrait: [
-        { src: 'media/story-portrait.webm', type: 'video/webm' },
-        { src: 'media/story-portrait.mp4', type: 'video/mp4' },
+        { src: 'media/intro-portrait.webm', type: 'video/webm' },
+        { src: 'media/intro-portrait.mp4', type: 'video/mp4' },
       ],
     },
-    poster: { landscape: 'media/story-poster.jpg', portrait: 'media/story-poster-portrait.jpg' },
+    poster: { landscape: 'media/intro-poster-landscape.jpg', portrait: 'media/intro-poster-portrait.jpg' },
     startTimeoutMs: 8000,
-    coverLeadSeconds: 0.35,
-    beats: { notification: 8.0, line1: 14.2, line2: 15.4, opening: 16.6 },
-    calm: { frameSeconds: 15.9, holdSeconds: 3.5 },
+    stallTimeoutMs: 6000,
+    coverLeadSeconds: 0.15,
+    beats: [
+      { at: 0.5, label: 'A spaceship flies past a ringed planet.' },
+      { at: 5.5, label: 'It descends through violet clouds and a neon city appears below.' },
+      { at: 11.4, label: 'The ship hovers in front of a glowing door and shines a blue beam on the ground.' },
+      { at: 12.6, label: 'An astronaut floats down the beam.' },
+      { at: 15.6, label: 'The astronaut walks to the door.' },
+      { at: 20.0, label: 'Opening portfolio' },
+    ],
+    calm: { frameSeconds: 17.0, holdSeconds: 3.5, label: 'An astronaut walks to a glowing door in a neon city.' },
   },
   intro: {
-    // Off since 2026-12-19: the portfolio was redesigned as ah://cosmos and now plays its own intro
-    // (birth of the sun). The QR keeps working and leads straight there. Set true to bring the video back.
-    enabled: false,
+    // On again since 2026-12-25 with a new film whose last frame is the first frame of the portfolio's own
+    // intro (ah://cosmos). Set false to send the QR straight to the portfolio.
+    enabled: true,
     skipEnabled: true,
     loadTimeoutMs: 15000,
     reducedMotionMode: 'calm',

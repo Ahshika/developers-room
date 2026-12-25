@@ -26,7 +26,7 @@ test.describe('intro switched off: the QR leads straight to the portfolio', () =
   /** Opens the entry page and records any request for the intro video files. */
   async function enter(page: import('@playwright/test').Page): Promise<string[]> {
     const media: string[] = [];
-    page.on('request', (r) => { if (r.url().includes('/media/story-')) media.push(r.url()); });
+    page.on('request', (r) => { if (r.url().includes('/media/intro-')) media.push(r.url()); });
     await openApp(page, './');
     await page.waitForURL(PORTFOLIO, { timeout: 15_000 });
     await page.waitForTimeout(400);
@@ -52,7 +52,7 @@ test.describe('intro switched off: the QR leads straight to the portfolio', () =
   });
 });
 
-/** The pre-rendered video intro: kept so it can be switched back on (intro.enabled = true). */
+/** The pre-rendered video intro (intro.enabled = true). */
 test.describe('video intro', () => {
   test.skip(!experienceConfig.intro.enabled, 'video intro switched off in experience.config.ts');
 
@@ -88,17 +88,17 @@ test.describe('video intro', () => {
     testInfo.annotations.push({ type: 'real-time-total-ms', description: String(Date.now() - start) });
   });
 
-  test('NEW VISITOR DETECTED and the exact welcome message are presented (live region mirror)', async ({ page }, testInfo) => {
+  test('every story beat is announced in the live region while its scene is on screen', async ({ page }, testInfo) => {
     // beat times come from the config (they mirror the rendered video), each checked 0.4 s after it starts
-    for (const [at, expected, label] of [[BEATS.notification + 0.4, 'NEW VISITOR DETECTED', 'notification'], [BEATS.line1 + 0.4, 'WELCOME TO MY WORLD.', 'message1'], [BEATS.line2 + 0.4, 'I BUILD THINGS THAT MATTER.', 'message2']] as const) {
-      await openApp(page, `./?speed=4&pauseAt=${at}`);
+    for (const { at, label } of BEATS) {
+      await openApp(page, `./?speed=4&pauseAt=${at + 0.4}`);
       await requireIntro(page, testInfo);
-      await expect(page.locator('#dr-live')).toHaveText(expected);
-      await testInfo.attach(`${label}-${at}s`, { body: await page.screenshot(), contentType: 'image/png' });
+      await expect(page.locator('#dr-live')).toHaveText(label);
+      await testInfo.attach(`beat-${at}s`, { body: await page.screenshot(), contentType: 'image/png' });
     }
   });
 
-  for (const at of [0.5, 2.0, 4.0, 9.2, 11.0, 14.4, 15.5, 19.0, 22.0]) {
+  for (const at of [0.5, 2.0, 4.0, 9.2, 11.0, 14.4, 15.5, 19.0, 20.9]) {
     test(`Skip at ${at}s navigates exactly once`, async ({ page, portfolioHits }, testInfo) => {
       await openApp(page, `./?speed=4&pauseAt=${at}`);
       await requireIntro(page, testInfo);
@@ -112,7 +112,7 @@ test.describe('video intro', () => {
 
   test('Skip during loading navigates immediately', async ({ page, portfolioHits }) => {
     // hold the intro (video files, or the 3D engine chunk) so the page is still loading when Skip is pressed
-    await page.route(experienceConfig.mode === 'video' ? '**/media/story-*' : '**/assets/three-*.js', async (route) => {
+    await page.route(experienceConfig.mode === 'video' ? '**/media/intro-*' : '**/assets/three-*.js', async (route) => {
       await new Promise((r) => setTimeout(r, 3000));
       await route.continue();
     });
@@ -123,9 +123,34 @@ test.describe('video intro', () => {
     expect(portfolioHits).toEqual([PORTFOLIO]);
   });
 
+  test('Skip works even if the main script never arrives', async ({ page, portfolioHits }) => {
+    await page.route('**/assets/index-*.js', (route) => route.abort());
+    await openApp(page, './');
+    await page.locator('#dr-skip').click();
+    await page.waitForURL(PORTFOLIO);
+    expect(portfolioHits).toEqual([PORTFOLIO]);
+  });
+
+  test('a film that freezes without any error moves on by itself', async ({ page, portfolioHits }, testInfo) => {
+    // same symptom as a dropped connection: play() was accepted, but the picture never advances
+    await page.addInitScript(() => {
+      HTMLMediaElement.prototype.play = () => new Promise<void>(() => undefined);
+    });
+    await openApp(page, './');
+    await requireIntro(page, testInfo);
+    await page.waitForURL(PORTFOLIO, { timeout: experienceConfig.video.stallTimeoutMs + 6000 });
+    expect(portfolioHits).toEqual([PORTFOLIO]);
+  });
+
+  test('an empty pauseAt is ignored', async ({ page }, testInfo) => {
+    await openApp(page, './?pauseAt=');
+    await requireIntro(page, testInfo);
+    await expect.poll(() => page.locator('video.dr-video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2);
+  });
+
   test('an intro that cannot load shows the fallback with a working portfolio link', async ({ page, portfolioHits }) => {
     if (experienceConfig.mode === 'video') {
-      await page.route('**/media/story-*.{webm,mp4}', (route) => route.fulfill({ status: 404, body: '' }));
+      await page.route('**/media/intro-*.{webm,mp4}', (route) => route.fulfill({ status: 404, body: '' }));
     } else {
       await page.addInitScript(() => {
         const orig = HTMLCanvasElement.prototype.getContext;
@@ -165,12 +190,12 @@ test.describe('video intro', () => {
   });
 
   test('hand-off frame matches the portfolio background', async ({ page }, testInfo) => {
-    await openApp(page, './?speed=4&pauseAt=22.15');
+    await openApp(page, './?speed=4&pauseAt=21');
     await requireIntro(page, testInfo);
-    await page.waitForTimeout((22.15 / 4) * 1000 + 800);
+    await page.waitForTimeout(1500);
     const vp = page.viewportSize() ?? { width: 800, height: 600 };
-    // sample cell interiors (between grid lines): 10 px inside a 20 px minor cell
-    const points = [[0.5, 0.5], [0.3, 0.4], [0.7, 0.6]].map(([fx, fy]) => [Math.floor((vp.width * (fx as number)) / 20) * 20 + 10, Math.floor((vp.height * (fy as number)) / 20) * 20 + 10]);
+    // the four corners: empty space around the first star of the portfolio (letters may cross a point, so the median counts)
+    const points = [[0.02, 0.03], [0.98, 0.03], [0.02, 0.97], [0.98, 0.97], [0.5, 0.03]].map(([fx, fy]) => [Math.floor(vp.width * (fx as number)), Math.floor(vp.height * (fy as number))]);
     const shot = await page.screenshot();
     await testInfo.attach('handoff-frame', { body: shot, contentType: 'image/png' });
     const sample = async () => page.evaluate(async ({ pts, png }) => {
@@ -186,13 +211,26 @@ test.describe('video intro', () => {
       return pts.map(([x, y]) => Array.from(g.getImageData(Math.round((x as number) * scale), Math.round((y as number) * scale), 1, 1).data.slice(0, 3)));
     }, { pts: points, png: shot.toString('base64') });
     const intro = await sample();
-    for (const [r, g, b] of intro) {
-      // #151a20 = (21, 26, 32); allow small filtering differences
-      expect(Math.abs((r as number) - 21)).toBeLessThanOrEqual(6);
-      expect(Math.abs((g as number) - 26)).toBeLessThanOrEqual(6);
-      expect(Math.abs((b as number) - 32)).toBeLessThanOrEqual(6);
-    }
+    // #03040a = (3, 4, 10); allow small filtering differences
+    [3, 4, 10].forEach((want, i) => {
+      const median = intro.map((p) => p[i] as number).sort((a, b) => a - b)[2] as number;
+      expect(Math.abs(median - want)).toBeLessThanOrEqual(6);
+    });
     testInfo.annotations.push({ type: 'handoff-pixels', description: JSON.stringify(intro) });
+  });
+
+  test('the sound button plays and mutes the soundtrack of the film', async ({ page }, testInfo) => {
+    await openApp(page, './');
+    await requireIntro(page, testInfo);
+    const muted = () => page.locator('video.dr-video').evaluate((v: HTMLVideoElement) => v.muted);
+    expect(await muted(), 'starts silent').toBe(true);
+    const sound = page.locator('#dr-sound');
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'true');
+    expect(await muted()).toBe(false);
+    await sound.click();
+    await expect(sound).toHaveAttribute('aria-pressed', 'false');
+    expect(await muted()).toBe(true);
   });
 
   test('controls are accessible (axe, WCAG 2 A/AA)', async ({ page }, testInfo) => {
@@ -202,7 +240,7 @@ test.describe('video intro', () => {
     testInfo.annotations.push({ type: 'axe-passes', description: String(results.passes.length) });
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
     // keyboard: Skip is reachable and labelled while the intro runs (the fallback panel has its own link instead)
-    if ((await drState(page)) === 'INTRO') await expect(page.getByRole('button', { name: 'Skip intro and open portfolio' })).toBeVisible();
+    if ((await drState(page)) === 'INTRO') await expect(page.getByRole('link', { name: 'Skip intro and open portfolio' })).toBeVisible();
     else await expect(page.locator('#dr-fallback a')).toBeVisible();
   });
 

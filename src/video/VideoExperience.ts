@@ -1,14 +1,15 @@
-import type { ExperienceConfig, QualityPreset, VideoSource } from '../config/experience.config';
+import type { ExperienceConfig, QualityPreset, VideoBeat, VideoSource } from '../config/experience.config';
 import type { Experience, ExperienceHooks, ExperienceOptions } from '../experience/Experience';
 import type { AudioManager } from '../services/AudioManager';
 
 /**
- * Pre-rendered cinematic (Phase 3): plays the Blender/Cycles video of the story in place of the
+ * Pre-rendered cinematic: plays the Blender video of the story in place of the
  * real-time scene. Same contract as experience/Experience.ts, so ExperienceApp (Skip, fallback,
  * cover → hand-off, return ending) is unchanged.
  *
- * The video plays muted and inline (autoplay rules); its final frames are the portfolio grid, and
- * the DOM grid overlay fades in over them `coverLeadSeconds` before the end.
+ * The video plays inline and starts muted (autoplay rules); the sound button unmutes its soundtrack.
+ * Its last frame is the portfolio's first one, and the overlay (the same frame) covers it
+ * `coverLeadSeconds` before the end.
  */
 
 const BASE = import.meta.env.BASE_URL;
@@ -18,11 +19,19 @@ export function pickSources(portrait: boolean, sources: ExperienceConfig['video'
   return portrait ? [...sources.portrait, ...sources.landscape] : [...sources.landscape, ...sources.portrait];
 }
 
+/**
+ * Safari says "maybe" to WebM and can then hang on it instead of moving to the next source, so it gets
+ * the MP4 files first. `webkitSupportsPresentationMode` exists only on Safari's video element.
+ */
+export function mp4First(sources: readonly VideoSource[], isSafari: boolean): readonly VideoSource[] {
+  if (!isSafari) return sources;
+  return [...sources.filter((s) => s.type === 'video/mp4'), ...sources.filter((s) => s.type !== 'video/mp4')];
+}
+
 /** Latest story beat reached at time t (for the live region), or null before the first. */
-export function beatAt(t: number, beats: ExperienceConfig['video']['beats'], text: ExperienceConfig['text']): string | null {
-  const ordered: [number, string][] = [[beats.notification, text.notification], [beats.line1, text.line1], [beats.line2, text.line2], [beats.opening, 'Opening portfolio']];
+export function beatAt(t: number, beats: readonly VideoBeat[]): string | null {
   let current: string | null = null;
-  for (const [at, label] of ordered) if (t >= at) current = label;
+  for (const { at, label } of beats) if (t >= at) current = label;
   return current;
 }
 
@@ -31,7 +40,7 @@ export async function createExperience(
   _presetName: string,
   _preset: QualityPreset,
   config: ExperienceConfig,
-  _audio: AudioManager,
+  audio: AudioManager,
   hooks: ExperienceHooks,
   options: ExperienceOptions,
   onStep: (label: string) => void,
@@ -51,7 +60,8 @@ export async function createExperience(
   video.preload = 'auto';
   video.poster = BASE + (portrait ? v.poster.portrait : v.poster.landscape);
   // only formats this browser says it can decode; none at all → fail fast to the fallback
-  const sources = pickSources(portrait, v.sources).filter((s) => video.canPlayType(s.type) !== '');
+  const playable = pickSources(portrait, v.sources).filter((s) => video.canPlayType(s.type) !== '');
+  const sources = mp4First(playable, 'webkitSupportsPresentationMode' in video);
   if (sources.length === 0) throw new Error('this browser cannot play the intro video formats');
   for (const s of sources) {
     const el = document.createElement('source');
@@ -60,6 +70,7 @@ export async function createExperience(
     video.appendChild(el);
   }
   container.appendChild(video);
+  audio.attachSoundtrack(video);
 
   const listeners: [EventTarget, string, EventListener][] = [];
   const on = (t: EventTarget, ev: string, fn: EventListener) => {
@@ -90,29 +101,53 @@ export async function createExperience(
   let disposed = false;
   let lastBeat: string | null = null;
   let playButton: HTMLButtonElement | null = null;
+  let stallTimer: number | null = null;
   const pauseAt = options.pauseAt;
 
   const tick = () => {
     const t = video.currentTime;
-    const beat = beatAt(t, v.beats, config.text);
+    const beat = beatAt(t, v.beats);
     if (beat && beat !== lastBeat) {
       lastBeat = beat;
       hooks.announce(beat);
     }
     const d = video.duration;
-    if (!covered && pauseAt === null && Number.isFinite(d) && t >= d - v.coverLeadSeconds) {
-      covered = true;
-      hooks.onCover(v.coverLeadSeconds);
-    }
+    if (pauseAt === null && Number.isFinite(d) && t >= d - v.coverLeadSeconds) leave(v.coverLeadSeconds);
   };
+  /** Leaves through the normal cover → hand-off path. */
+  const leave = (fadeSeconds: number) => {
+    if (disposed || covered) return;
+    covered = true;
+    hooks.onCover(fadeSeconds);
+  };
+
+  const stopStallWatch = () => {
+    if (stallTimer !== null) window.clearInterval(stallTimer);
+    stallTimer = null;
+  };
+
+  /** A dropped connection can freeze the film without any error event: watch the clock instead. */
+  const watchForStall = () => {
+    stopStallWatch();
+    let lastTime = video.currentTime;
+    let stillSince = performance.now();
+    stallTimer = window.setInterval(() => {
+      if (video.currentTime !== lastTime || playButton) {
+        lastTime = video.currentTime;
+        stillSince = performance.now();
+      } else if (performance.now() - stillSince >= v.stallTimeoutMs) {
+        stopStallWatch();
+        covered = true;
+        hooks.onStalled();
+      }
+    }, 500);
+  };
+
   on(video, 'timeupdate', tick);
   on(video, 'seeked', tick);
   on(video, 'ended', () => {
     if (pauseAt !== null) return;
-    if (!covered) {
-      covered = true;
-      hooks.onCover(0);
-    }
+    leave(0);
     hooks.onHandoff();
   });
 
@@ -134,6 +169,7 @@ export async function createExperience(
   };
 
   const play = () => {
+    watchForStall();
     video.play().catch(offerTapToPlay);
   };
 
@@ -148,13 +184,11 @@ export async function createExperience(
         return;
       }
       if (options.reducedMotion) {
-        // calm: one still frame with the message, then the same cover → hand-off
+        // calm: one still frame, then the same cover → hand-off
+        lastBeat = beatAt(v.calm.frameSeconds, v.beats); // the seek must not replace the description below
         video.currentTime = v.calm.frameSeconds;
         video.pause();
-        hooks.announce(config.text.line1);
-        window.setTimeout(() => {
-          hooks.announce(config.text.line2);
-        }, 1000);
+        hooks.announce(v.calm.label);
         window.setTimeout(() => {
           if (disposed || covered) return;
           covered = true;
@@ -166,17 +200,20 @@ export async function createExperience(
       play();
     },
     pause() {
+      stopStallWatch(); // a hidden page is meant to stand still; resume() starts the watch again
       if (!video.paused) video.pause();
     },
     resume() {
       if (!disposed && pauseAt === null && !options.reducedMotion && !video.ended) play();
     },
     kill() {
+      stopStallWatch();
       video.pause();
     },
     dispose() {
       if (disposed) return { geometries: 0, textures: 0 };
       disposed = true;
+      stopStallWatch();
       video.pause();
       for (const [t, ev, fn] of listeners) t.removeEventListener(ev, fn);
       video.querySelectorAll('source').forEach((s) => s.remove());

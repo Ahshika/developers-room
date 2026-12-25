@@ -89,9 +89,9 @@ export function validateConfig(config: ExperienceConfig): string[] {
   if (v.sources.landscape.length === 0) errors.push('video.sources.landscape must not be empty');
   if (!(v.coverLeadSeconds >= 0 && v.coverLeadSeconds <= 1)) errors.push('video.coverLeadSeconds must be within 0..1');
   if (!(v.startTimeoutMs >= 2000 && v.startTimeoutMs < config.intro.loadTimeoutMs)) errors.push('video.startTimeoutMs must be ≥ 2000 and below intro.loadTimeoutMs');
-  const b = v.beats;
-  if (![b.notification, b.line1, b.line2, b.opening].every((x, i, a) => Number.isFinite(x) && x >= 0 && (i === 0 || x >= (a[i - 1] as number)))) {
-    errors.push('video.beats must be finite and in order');
+  if (!(v.stallTimeoutMs >= 2000 && v.stallTimeoutMs <= 15000)) errors.push('video.stallTimeoutMs must be within 2000..15000');
+  if (!v.beats.every((b, i, all) => Number.isFinite(b.at) && b.at >= 0 && b.label.trim() !== '' && (i === 0 || b.at >= (all[i - 1] as typeof b).at))) {
+    errors.push('video.beats must be labelled, finite and in order');
   }
   if (!(v.calm.frameSeconds >= 0 && v.calm.holdSeconds > 0)) errors.push('video.calm values must be positive');
 

@@ -84,10 +84,22 @@ describe('validateConfig', () => {
   it('rejects an unknown mode and out-of-order video beats', () => {
     const c = clone();
     (c as { mode: string }).mode = 'vr';
-    c.video.beats.line2 = c.video.beats.line1 - 1;
+    (c.video.beats[1] as { at: number }).at = (c.video.beats[0] as { at: number }).at - 0.1;
     const errors = validateConfig(c).join(' | ');
     expect(errors).toMatch(/mode must be/);
     expect(errors).toMatch(/video.beats/);
+  });
+
+  it.each([['no label', { at: 1, label: ' ' }], ['a negative time', { at: -1, label: 'x' }], ['a missing time', { at: Number.NaN, label: 'x' }]])('rejects a video beat with %s', (_name, beat) => {
+    const c = clone();
+    (c.video as { beats: unknown }).beats = [beat];
+    expect(validateConfig(c).join()).toMatch(/video.beats/);
+  });
+
+  it.each([0, 1999, 15001, Number.NaN])('rejects a stall timeout of %s ms', (ms) => {
+    const c = clone();
+    c.video.stallTimeoutMs = ms;
+    expect(validateConfig(c).join()).toMatch(/stallTimeoutMs/);
   });
 
   it('keeps the exact mandatory wording', () => {

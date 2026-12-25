@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { experienceConfig } from '../../src/config/experience.config';
-import { beatAt, pickSources } from '../../src/video/VideoExperience';
+import { beatAt, mp4First, pickSources } from '../../src/video/VideoExperience';
 
 const v = experienceConfig.video;
-const text = experienceConfig.text;
 
 describe('pickSources', () => {
   it('tries the portrait files first on tall screens, landscape as the fallback', () => {
@@ -20,15 +19,36 @@ describe('pickSources', () => {
   });
 });
 
+describe('mp4First', () => {
+  const list = pickSources(true, v.sources);
+  it('puts MP4 before WebM on Safari and keeps the portrait-first order inside each format', () => {
+    const p = mp4First(list, true);
+    expect(p.map((s) => s.type)).toEqual(['video/mp4', 'video/mp4', 'video/webm', 'video/webm']);
+    expect(p[0]?.src).toContain('portrait');
+    expect(p).toHaveLength(list.length);
+  });
+  it('changes nothing elsewhere', () => {
+    expect(mp4First(list, false)).toEqual(list);
+  });
+});
+
 describe('beatAt (live-region mirror of the video)', () => {
   it.each([
     [0, null],
-    [v.beats.notification - 0.01, null],
-    [v.beats.notification, text.notification],
-    [v.beats.line1 + 0.1, text.line1],
-    [v.beats.line2 + 0.1, text.line2],
-    [v.beats.opening + 1, 'Opening portfolio'],
+    [4.99, null],
+    [5, 'first'],
+    [7.9, 'first'],
+    [8, 'second'],
+    [99, 'second'],
   ])('t=%s → %s', (t, expected) => {
-    expect(beatAt(t, v.beats, text)).toBe(expected);
+    expect(beatAt(t, [{ at: 5, label: 'first' }, { at: 8, label: 'second' }])).toBe(expected);
+  });
+  it('says nothing when there are no beats', () => {
+    expect(beatAt(3, [])).toBeNull();
+  });
+  it('tells the shipped story in order and ends by announcing the portfolio', () => {
+    const told = v.beats.map((b) => beatAt(b.at, v.beats));
+    expect(told).toEqual(v.beats.map((b) => b.label));
+    expect(told.at(-1)).toBe('Opening portfolio');
   });
 });

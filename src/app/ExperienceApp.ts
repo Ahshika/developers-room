@@ -111,6 +111,7 @@ export class ExperienceApp {
           announce: (t) => this.ui.announce(t),
           onCover: (fade) => this.onCover(fade),
           onHandoff: () => this.finish(),
+          onStalled: () => void this.leaveStalledFilm(),
           onContextLost: () => this.fail('The graphics context was lost.'),
         },
         { reducedMotion: reduced, speed: parseSpeed(this.deps.search), pauseAt: parsePauseAt(this.deps.search), devicePixelRatio: caps.devicePixelRatio },
@@ -189,6 +190,15 @@ export class ExperienceApp {
     });
   }
 
+  /** The connection may be gone, so ask the portfolio again before leaving: no answer shows the retry panel. */
+  private async leaveStalledFilm(): Promise<void> {
+    if (this.state !== 'INTRO') return;
+    await this.ui.showOverlay(this.config.intro.skipFadeSeconds);
+    this.disposeExperience();
+    await this.handoff?.checkReachable(this.deps.fetch);
+    if (this.state === 'INTRO') this.finish();
+  }
+
   private finish(): void {
     const handoff = this.handoff;
     if (!handoff) return;
@@ -264,7 +274,7 @@ export function parseSpeed(search: string): number {
 /** Debug/test: ?pauseAt=12.5 freezes the intro at that second. Never affects navigation. */
 export function parsePauseAt(search: string): number | null {
   const raw = new URLSearchParams(search).get('pauseAt');
-  if (raw === null) return null;
+  if (raw === null || raw.trim() === '') return null;
   const v = Number(raw);
   return Number.isFinite(v) && v >= 0 && v <= 60 ? v : null;
 }

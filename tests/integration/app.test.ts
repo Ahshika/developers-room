@@ -40,8 +40,8 @@ function memoryStorage(): Storage {
 }
 
 /**
- * The shipped config has the video intro switched off (the portfolio plays its own intro now), so the
- * tests of the intro machinery run on a copy with it switched on: the machinery is kept for re-enabling.
+ * A copy of the shipped config with the video intro on, whatever the shipped switch says, so the intro
+ * machinery stays covered if the switch is ever turned off again.
  */
 function introConfig(): ExperienceConfig {
   const config = structuredClone(experienceConfig) as ExperienceConfig;
@@ -152,7 +152,7 @@ describe('ExperienceApp', () => {
   it('the Skip button is wired to the same path', async () => {
     const h = harness();
     await h.app.boot();
-    (document.getElementById('dr-skip') as HTMLButtonElement).click();
+    (document.getElementById('dr-skip') as HTMLAnchorElement).click();
     await new Promise((r) => setTimeout(r, experienceConfig.intro.skipFadeSeconds * 1000 + 80));
     expect(h.navigate).toHaveBeenCalledTimes(1);
   });
@@ -245,6 +245,25 @@ describe('ExperienceApp', () => {
     expect(h.experience.resume).toHaveBeenCalledTimes(1);
   });
 
+  it('a film that stands still moves on to the portfolio, once', async () => {
+    const h = harness();
+    await h.app.boot();
+    h.hooks().onStalled();
+    h.hooks().onStalled();
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(h.experience.dispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a film that stands still because the connection is gone offers a retry instead of a browser error', async () => {
+    const h = harness();
+    await h.app.boot();
+    await flush();
+    (h.deps.fetch as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new TypeError('offline'));
+    h.hooks().onStalled();
+    await vi.waitFor(() => expect(state()).toBe('UNREACHABLE'), { timeout: 2000 });
+    expect(h.navigate).not.toHaveBeenCalled();
+  });
+
   it('goes straight to the portfolio when the intro is disabled', async () => {
     const config = introConfig();
     config.intro.enabled = false;
@@ -253,13 +272,15 @@ describe('ExperienceApp', () => {
     expect(h.navigate).toHaveBeenCalledTimes(1);
   });
 
-  it('ships with the video intro off, so the QR leads straight to the portfolio', async () => {
-    expect(experienceConfig.intro.enabled).toBe(false);
+  it('ships with the video intro on, so the QR plays it before the portfolio', async () => {
+    expect(experienceConfig.intro.enabled).toBe(true);
     const h = harness({ config: experienceConfig });
     await h.app.boot();
-    expect(h.navigate).toHaveBeenCalledTimes(1);
+    expect(h.experience.start).toHaveBeenCalledTimes(1);
+    expect(h.navigate).not.toHaveBeenCalled();
+    await flush();
+    h.hooks().onHandoff();
     expect(h.navigate).toHaveBeenCalledWith(experienceConfig.portfolioUrl);
-    expect(h.experience.start).not.toHaveBeenCalled();
   });
 
   it('goes straight to the portfolio when the intro is disabled, even for a returning visitor', async () => {

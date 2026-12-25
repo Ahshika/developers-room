@@ -5,6 +5,19 @@ Inputs: `docs/PROJECT_AUDIT.md`. Hosting is confirmed as `https://ahshika.github
 
 ---
 
+## 0b. New film for ah://cosmos (owner-approved, 2026-12-25)
+
+Replaces the film of section 0a. The player, state machine, Skip, fallback and hand-off logic are the same; these points differ:
+
+- **Story:** space flight, descent over the QR city, hover, blue beam, astronaut, door. 21 s, 30 fps, 1080x1920 and 1920x1080. WebM (VP9 and Opus) 5.5 MB, MP4 (H.264 and AAC) 7.0 MB per aspect.
+- **Hand-off:** the film ends on the first frame of the portfolio's own intro. The overlay shows that same frame (`intro-end-*.jpg`, set in `ui.css`) on `#03040a`, so no plain colour flashes while the portfolio loads. The old CAD grid is gone from the page.
+- **Sound:** the film has a soundtrack. It starts muted (autoplay rules); `AudioManager.attachSoundtrack` lets the sound button mute and unmute the video instead of the synthesised room sounds.
+- **Beats:** `video.beats` is a list of `{ at, label }` that describes what is on screen for screen readers. The mandatory texts in `config.text` now belong to the 3D prototype and the ending panel only.
+- **Skip is a link**, not a button, so it works before the script runs or if it never arrives.
+- **Stall watch:** if the picture stands still for `video.stallTimeoutMs` (6 s) the app checks the portfolio again, then opens it or shows the retry panel.
+- **Safari gets MP4 first** (`mp4First`), because it can hang on WebM without an error.
+- **3D prototype (`mode: '3d'`):** unchanged; it still ends on the old portfolio grid, so it does not match ah://cosmos.
+
 ## 0a. Phase 3 decision: pre-rendered cinematic video (owner-approved, 2026-11-03)
 
 The real-time Three.js scene could not reach the art direction (realistic character, dense programmer

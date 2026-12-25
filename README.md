@@ -5,15 +5,19 @@
 A cinematic 3D entry into the portfolio of Ahmed Hassan Mostafa:
 
 1. A QR code opens the URL.
-2. A CAD blueprint extrudes into a night-time developer room.
-3. The developer notices **NEW VISITOR DETECTED**, turns to the visitor, and points at the monitor: **WELCOME TO MY WORLD. / I BUILD THINGS THAT MATTER.**
-4. The camera enters the screen and lands, seamlessly, on the real portfolio at https://ahshika.github.io/.
+2. A spaceship crosses space, dives at a violet world and comes down over a neon city built from the QR code itself.
+3. It hovers over an empty spot, a blue beam reaches the ground, and an astronaut floats down inside it.
+4. The astronaut walks through a glowing door, the camera follows, and the last frame is the first frame of the real portfolio at https://ahshika.github.io/.
 
-> **Status (2026-12-19): intro switched off.** The portfolio was redesigned as *ah://cosmos* (sun, galaxies, planets) and now plays its own intro, so this cinematic no longer matched it. `intro.enabled` is `false` in [`src/config/experience.config.ts`](src/config/experience.config.ts): the QR URL still works and opens the portfolio straight away, for first and returning visits alike. Everything below is kept; set `intro.enabled: true` to bring the video back.
+> **Status (2026-12-25): intro on, with a new film.** The first film (a developer in his room) was switched off on 2026-12-19 because the redesigned portfolio, *ah://cosmos*, no longer matched it. The new film was made for *ah://cosmos*. To send the QR straight to the portfolio again, set `intro.enabled: false` in [`src/config/experience.config.ts`](src/config/experience.config.ts). See [`docs/testing/NEW_INTRO_REPORT.md`](docs/testing/NEW_INTRO_REPORT.md).
 >
-> **Status: Phase 3.** The intro is a pre-rendered Blender/Cycles video (landscape and portrait). See [`docs/testing/PHASE3_REPORT.md`](docs/testing/PHASE3_REPORT.md). The real-time 3D prototype from Phase 2 is still available with `mode: '3d'`.
+> **Status: Phase 3.** The intro is a pre-rendered Blender video (landscape and portrait). The first film is described in [`docs/testing/PHASE3_REPORT.md`](docs/testing/PHASE3_REPORT.md). The real-time 3D prototype from Phase 2 is still available with `mode: '3d'`.
 
-## Rebuilding the video (Blender 5.2, scripted)
+## The current film
+
+The scenes, the soundtrack and the encoding are scripted (Blender 5.2, Python, FFmpeg). The scripts are kept on the owner's machine, not in this repository. Files used by the site, in `public/media/`: `intro-{landscape,portrait}.{webm,mp4}`, a poster (first frame) and an end frame (`intro-end-*.jpg`, shown by the hand-off overlay). If the film is re-cut, update `video.beats` and `video.calm` in the config.
+
+## Rebuilding the first film (Blender 5.2, scripted; no longer shipped)
 
 ```bash
 python -I tools/fetch_polyhaven.py blender/sources/polyhaven

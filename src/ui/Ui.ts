@@ -13,7 +13,7 @@ export class Ui {
   private readonly step: HTMLElement;
   private readonly overlay: HTMLElement;
   private readonly controls: HTMLElement;
-  private readonly skip: HTMLButtonElement;
+  private readonly skip: HTMLAnchorElement;
   private readonly sound: HTMLButtonElement;
   private readonly soundLabel: HTMLElement;
   private readonly fallback: HTMLElement;
@@ -72,7 +72,10 @@ export class Ui {
   }
 
   onSkip(handler: () => void): void {
-    const h = () => handler();
+    const h = (e: Event) => {
+      e.preventDefault(); // without the app the link itself opens the portfolio
+      handler();
+    };
     this.skip.addEventListener('click', h);
     this.cleanups.push(() => this.skip.removeEventListener('click', h));
   }

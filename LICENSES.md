@@ -15,7 +15,16 @@ Vite (MIT), TypeScript (Apache-2.0), Vitest (MIT), happy-dom (MIT), Playwright (
 
 Separately installed tools (not project dependencies): Grafana k6 (AGPL-3.0), Blender 5.2.3 LTS (GPL; its output belongs to the author), FFmpeg (LGPL/GPL build; used locally to encode).
 
-## Assets in the rendered intro video (`public/media/story-*`)
+## Assets in the current intro film (`public/media/intro-*`)
+
+| Asset | Source | Licence | Used as |
+|---|---|---|---|
+| Universal Base Characters (standard edition), male body | Quaternius, https://quaternius.com/packs/universalbasecharacters.html | CC0 1.0 (checked on the site and in the package, 2026-12-25) | body under the astronaut's armour |
+| Universal Animation Library (standard edition): walk, jump, landing | Quaternius, https://quaternius.com/packs/universalanimationlibrary.html | CC0 1.0 (checked as above) | the astronaut's motion |
+| Portfolio frames | the owner's own site, https://ahshika.github.io/ | project's own | the picture inside the door and the last frame |
+| Everything else (ship, armour, helmet, planets, city, beam, soundtrack) | built by scripts for this project | project's own | - |
+
+## Assets in the first film (`story-*`, no longer shipped; kept in the Git history)
 
 | Asset | Source | Licence | Used as |
 |---|---|---|---|

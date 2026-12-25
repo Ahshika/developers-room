@@ -1,6 +1,7 @@
 /**
  * Centralised audio (ARCHITECTURE.md §2, §9). All sounds are synthesised with the Web Audio API,
- * so there is nothing to download and nothing that can fail to load. Sound is muted by default;
+ * so there is nothing to download and nothing that can fail to load, except in video mode, where the
+ * video brings its own soundtrack and this class only mutes and unmutes it. Sound is muted by default;
  * the AudioContext is only created/resumed from a user gesture (browser autoplay rules).
  */
 
@@ -37,6 +38,7 @@ export class AudioManager {
   private master: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private roomTone: AudioBufferSourceNode | null = null;
+  private soundtrack: HTMLMediaElement | null = null;
   private typingTimer: ReturnType<typeof setTimeout> | null = null;
   private typingWanted = false;
   private enabled = false;
@@ -58,10 +60,21 @@ export class AudioManager {
     return () => this.listeners.delete(listener);
   }
 
+  /** Video mode: the sound button controls this element's own soundtrack instead of the synthesised sounds. */
+  attachSoundtrack(media: HTMLMediaElement): void {
+    this.soundtrack = media;
+    media.volume = this.masterVolume;
+    media.muted = !this.enabled;
+    this.stopTypingLoop();
+    this.stopRoomTone();
+  }
+
   /** Must be called from a user gesture handler when turning sound on. */
   async setEnabled(on: boolean): Promise<void> {
     if (this.disposed) return;
-    if (on) {
+    if (this.soundtrack) {
+      this.soundtrack.muted = !on;
+    } else if (on) {
       if (!this.ensureContext()) return;
       try {
         await this.ctx?.resume();
@@ -121,12 +134,8 @@ export class AudioManager {
     if (this.disposed) return;
     this.disposed = true;
     this.stopTypingLoop();
-    try {
-      this.roomTone?.stop();
-    } catch {
-      // already stopped
-    }
-    this.roomTone = null;
+    this.stopRoomTone();
+    this.soundtrack = null;
     const ctx = this.ctx;
     this.ctx = null;
     this.master = null;
@@ -166,6 +175,15 @@ export class AudioManager {
     src.connect(filter).connect(gain).connect(this.master);
     src.start();
     this.roomTone = src;
+  }
+
+  private stopRoomTone(): void {
+    try {
+      this.roomTone?.stop();
+    } catch {
+      // already stopped
+    }
+    this.roomTone = null;
   }
 
   private scheduleTyping(): void {

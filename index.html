@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!--DR_CSP-->
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#151a20">
+  <meta name="theme-color" content="#03040a">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>THE DEVELOPER'S ROOM</title>
   <meta name="description" content="FROM ONE SCAN TO A WORLD OF POSSIBILITIES. A cinematic entry into Ahmed Hassan's portfolio.">
@@ -28,7 +28,8 @@
     <button type="button" id="dr-sound" class="dr-btn dr-btn--ghost" aria-pressed="false" hidden>
       <span class="dr-btn__icon" aria-hidden="true"></span><span class="dr-btn__label">Sound off</span>
     </button>
-    <button type="button" id="dr-skip" class="dr-btn" aria-label="Skip intro and open portfolio">SKIP INTRO</button>
+    <!-- a real link, so it works before the script runs and if the script never arrives -->
+    <a id="dr-skip" class="dr-btn" href="%DR_PORTFOLIO_URL%" aria-label="Skip intro and open portfolio">SKIP INTRO</a>
   </div>
 
   <section id="dr-fallback" class="dr-panel" hidden aria-labelledby="dr-fallback-title">

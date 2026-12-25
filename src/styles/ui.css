@@ -11,18 +11,10 @@ html, body {
   overscroll-behavior: none;
 }
 
-/* the portfolio's own fixed CAD grid (verified in PROJECT_AUDIT.md), shared by body, loader and hand-off overlay */
-.dr-grid-bg,
-body,
-.dr-overlay {
-  background-color: var(--c-portfolio-bg);
-  background-image:
-    linear-gradient(var(--c-grid-major) 1px, transparent 1px),
-    linear-gradient(90deg, var(--c-grid-major) 1px, transparent 1px),
-    linear-gradient(var(--c-grid-minor) 1px, transparent 1px),
-    linear-gradient(90deg, var(--c-grid-minor) 1px, transparent 1px);
-  background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
-  background-attachment: fixed;
+/* hand-off overlay: the last frame of the film, which is the first frame of the portfolio (ah://cosmos) */
+.dr-overlay { background: var(--c-portfolio-bg) url('/media/intro-end-landscape.jpg') center / cover no-repeat; }
+@media (orientation: portrait) {
+  .dr-overlay { background-image: url('/media/intro-end-portrait.jpg'); }
 }
 
 .dr-stage {
@@ -69,6 +61,7 @@ body,
   gap: var(--space-4);
   padding: var(--gutter);
   text-align: center;
+  background: rgba(3, 4, 10, 0.78); /* keeps the text readable over the bright poster */
   transition: opacity 0.4s linear, visibility 0s linear 0.4s;
 }
 .dr-loader.is-hidden { opacity: 0; visibility: hidden; }

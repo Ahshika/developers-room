@@ -19,6 +19,7 @@ const app = new ExperienceApp(experienceConfig, ui, {
   reload: () => window.location.reload(),
   storage: safeSessionStorage(),
   search: window.location.search,
+  cameBack: () => (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined)?.type === 'back_forward',
   fetch: (...args) => window.fetch(...args),
 });
 

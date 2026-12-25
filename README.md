@@ -9,7 +9,7 @@ A cinematic 3D entry into the portfolio of Ahmed Hassan Mostafa:
 3. It hovers over an empty spot, a blue beam reaches the ground, and an astronaut floats down inside it.
 4. The astronaut walks through a glowing door, the camera follows, and the last frame is the first frame of the real portfolio at https://ahshika.github.io/.
 
-> **Status (2026-12-25): intro on, with a new film.** The first film (a developer in his room) was switched off on 2026-12-19 because the redesigned portfolio, *ah://cosmos*, no longer matched it. The new film was made for *ah://cosmos*. To send the QR straight to the portfolio again, set `intro.enabled: false` in [`src/config/experience.config.ts`](src/config/experience.config.ts). See [`docs/testing/NEW_INTRO_REPORT.md`](docs/testing/NEW_INTRO_REPORT.md).
+> **Status (2026-12-25): intro on, with a new film.** The first film (a developer in his room) was switched off on 2026-12-19 because the redesigned portfolio, *ah://cosmos*, no longer matched it. The new film was made for *ah://cosmos*. Opening the link always plays the film; only Back from the portfolio shows the ending panel. The portfolio's own address starts with the film too (its `intro-gate.js`). To send the QR straight to the portfolio again, set `intro.enabled: false` in [`src/config/experience.config.ts`](src/config/experience.config.ts). See [`docs/testing/NEW_INTRO_REPORT.md`](docs/testing/NEW_INTRO_REPORT.md).
 >
 > **Status: Phase 3.** The intro is a pre-rendered Blender video (landscape and portrait). The first film is described in [`docs/testing/PHASE3_REPORT.md`](docs/testing/PHASE3_REPORT.md). The real-time 3D prototype from Phase 2 is still available with `mode: '3d'`.
 

@@ -49,7 +49,7 @@ function introConfig(): ExperienceConfig {
   return config;
 }
 
-function harness(opts: { caps?: Partial<DeviceCapabilities>; config?: ExperienceConfig; deferLoad?: boolean; failLoad?: boolean; fetchOk?: boolean; storage?: Storage } = {}): Harness {
+function harness(opts: { caps?: Partial<DeviceCapabilities>; config?: ExperienceConfig; deferLoad?: boolean; failLoad?: boolean; fetchOk?: boolean; storage?: Storage; cameBack?: boolean } = {}): Harness {
   let capturedHooks: ExperienceHooks | null = null;
   const experience = {
     start: vi.fn(), pause: vi.fn(), resume: vi.fn(), kill: vi.fn(),
@@ -75,6 +75,7 @@ function harness(opts: { caps?: Partial<DeviceCapabilities>; config?: Experience
     reload: vi.fn(),
     storage: opts.storage ?? memoryStorage(),
     search: '',
+    cameBack: () => opts.cameBack ?? false,
     fetch: vi.fn().mockResolvedValue({ ok: opts.fetchOk ?? true }) as unknown as typeof fetch,
   };
   const app = new ExperienceApp(opts.config ?? introConfig(), new Ui(document), deps);
@@ -218,13 +219,22 @@ describe('ExperienceApp', () => {
   it('shows the ending instead of replaying when the visitor comes back', async () => {
     const storage = memoryStorage();
     storage.setItem(VISITED_FLAG_KEY, '1');
-    const h = harness({ storage });
+    const h = harness({ storage, cameBack: true });
     await h.app.boot();
     expect(state()).toBe('RETURNING');
     expect((document.getElementById('dr-ending') as HTMLElement).hidden).toBe(false);
     (document.getElementById('dr-replay') as HTMLButtonElement).click();
     expect(storage.getItem(VISITED_FLAG_KEY)).toBeNull();
     expect(h.deps.reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('opening the link again plays the film again, even in the same tab', async () => {
+    const storage = memoryStorage();
+    storage.setItem(VISITED_FLAG_KEY, '1');
+    const h = harness({ storage });
+    await h.app.boot();
+    expect(state()).toBe('INTRO');
+    expect(h.experience.start).toHaveBeenCalledTimes(1);
   });
 
   it('shows the ending after a back/forward cache restore', async () => {

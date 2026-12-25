@@ -189,6 +189,16 @@ test.describe('video intro', () => {
     await expect(page.locator('#dr-ending a')).toHaveAttribute('href', PORTFOLIO);
   });
 
+  test('opening the link a second time in the same tab plays the film again', async ({ page }, testInfo) => {
+    await openApp(page, './?speed=8');
+    await requireIntro(page, testInfo);
+    await page.waitForURL(PORTFOLIO, { timeout: 20_000 });
+    await openApp(page, './');
+    await requireIntro(page, testInfo);
+    await expect(page.locator('video.dr-video')).toBeVisible();
+    await expect(page.locator('#dr-ending')).toBeHidden();
+  });
+
   test('hand-off frame matches the portfolio background', async ({ page }, testInfo) => {
     await openApp(page, './?speed=4&pauseAt=21');
     await requireIntro(page, testInfo);

@@ -21,6 +21,8 @@ export interface AppDeps {
   reload(): void;
   storage: Storage | null;
   search: string;
+  /** True when the page was reached with Back or Forward. */
+  cameBack(): boolean;
   fetch: typeof fetch;
 }
 
@@ -73,7 +75,9 @@ export class ExperienceApp {
       this.finish();
       return;
     }
-    if (this.readVisited()) {
+    // opening the link always plays the film; only Back from the portfolio shows the ending, so nobody is
+    // sent forward again by the film they just left
+    if (this.deps.cameBack() && this.readVisited()) {
       this.sm.go('RETURNING');
       this.ui.showEnding(() => this.replay());
       return;
